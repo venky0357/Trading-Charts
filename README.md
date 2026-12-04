@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Market Lab: an NSE market dashboard you run on your own computer
 
 A free, open-source dashboard for the Indian stock market. It runs on **your** computer, fetches **public**
@@ -94,3 +95,6 @@ NSE's public website (index members, quotes, company filings), Yahoo Finance (pr
 
 ## License
 MIT. See [LICENSE](LICENSE).
+=======
+# Trading-Charts
+>>>>>>> origin/main

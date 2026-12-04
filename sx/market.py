@@ -1,8 +1,10 @@
 """NSE clock in IST (hours, holidays) and plain HTTP helpers shared by the app."""
 import json
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
+import http.cookiejar
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -10,16 +12,51 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 IST = ZoneInfo("Asia/Kolkata")
-UA = {"User-Agent": "Mozilla/5.0"}
+UA = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/json,text/plain,*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+_COOKIE_JAR = http.cookiejar.CookieJar()
+_OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_COOKIE_JAR))
+NSE_READY_UNTIL = 0
 DATA = Path(__file__).resolve().parent.parent / "data"
 DATA.mkdir(exist_ok=True)
 HOLI = DATA / "holidays.json"
 
 
 def get(url, timeout=20):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    global NSE_READY_UNTIL
+    headers = dict(UA)
+    if "nseindia.com" in url:
+        headers.update({
+            "Referer": "https://www.nseindia.com/",
+            "Origin": "https://www.nseindia.com",
+        })
+        if time.time() >= NSE_READY_UNTIL:
+            try:
+                warm = urllib.request.Request(
+                    "https://www.nseindia.com/", headers={**headers, "Accept": "text/html,*/*"}
+                )
+                with _OPENER.open(warm, timeout=timeout):
+                    pass
+                NSE_READY_UNTIL = time.time() + 300
+            except Exception:
+                pass
+
+    last_error = None
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with _OPENER.open(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            last_error = e
+            if e.code not in (403, 429) or attempt:
+                raise
+            time.sleep(2)
+    raise last_error
 
 
 def get_json(url, timeout=20):

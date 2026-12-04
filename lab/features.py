@@ -151,11 +151,11 @@ def build(df, daily, tf_min=5, index_feat=None, sign=1):
         ctx.index = [x.date() for x in ctx.index.tz_convert("Asia/Kolkata")] if ctx.index.tz is not None else [x.date() for x in ctx.index]
         ctx = ctx[~ctx.index.duplicated(keep="last")]
         r = ctx.reindex(date)
-        f["dup"] = r["dup"].fillna(False).values.astype(bool)
-        f["ddn"] = r["ddn"].fillna(False).values.astype(bool)
+        f["dup"] = r["dup"].astype("boolean").fillna(False).to_numpy(dtype=bool)
+        f["ddn"] = r["ddn"].astype("boolean").fillna(False).to_numpy(dtype=bool)
         f["datr_pct"] = r["datr_pct"].values.astype(float)
         f["d_ret5"] = r["d_ret5"].values.astype(float)
-        f["nr7"] = r["nr7"].fillna(False).values.astype(bool)
+        f["nr7"] = r["nr7"].astype("boolean").fillna(False).to_numpy(dtype=bool)
     else:
         f["dup"] = f["ddn"] = f["nr7"] = np.zeros(len(c), bool)
         f["datr_pct"] = f["d_ret5"] = np.full(len(c), np.nan)
